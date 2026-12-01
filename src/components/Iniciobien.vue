@@ -1,8 +1,15 @@
 <template>
   <div class="inicio-wrapper">
+  
     <header class="hero-section">
-      <h1 class="hero-title">Bienvenido a Kiseki</h1>
-      <p class="hero-subtitle">Tu universo de anime en un solo lugar</p>
+      <div class="hero-fondo" aria-hidden="true">
+        <img v-for="serie in series" :key="serie.id" :src="serie.image" alt="" />
+      </div>
+
+      <div class="hero-contenido">
+        <h1 class="hero-title">Bienvenido a Kiseki</h1>
+        <p class="hero-subtitle">Tu universo de anime en un solo lugar</p>
+      </div>
     </header>
 
     <section class="about-section">
@@ -41,7 +48,7 @@
         </div>
       </div>
 
-      <!-- Botón para ir al catálogo completo -->
+      <!-- catálogo completo -->
       <div class="btn-container">
         <RouterLink to="/catalogo" class="btn-ver-todo">
           Ver Catálogo Completo
@@ -49,12 +56,45 @@
       </div>
     </section>
   </div>
+
+
+    <section class="preview-section">
+      <h2 class="section-title">Productos Destacados</h2>
+      <div class="series-grid">
+        <!-- Aquí usamos .slice(0, 3) para traer solo los 3 primeros -->
+        <div v-for="producto in productos.slice(0, 3)" :key="producto.id" class="series-card">
+          <div class="card-image">
+            <img :src="producto.imagen" :alt="producto.nombre" />
+            <span class="badge">{{ producto.categoria }}</span>
+          </div>
+          <div class="card-content">
+            <h3>{{ producto.nombre }}</h3>
+            <p class="creator">{{ producto.serie }} · {{ formatoMoneda(producto.precio) }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón para ir a la tienda -->
+      <div class="btn-container">
+        <RouterLink to="/tienda" class="btn-ver-todo">
+          Ver Tienda Completa
+        </RouterLink>
+      </div>
+    </section>
+
+
+
+
+
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { IAnime } from '../interfaces/IAnime'
 import { animes } from '../data/animes'
+
+import { productos } from '../data/productos'
+import { formatoMoneda } from '../utils/moneda'
 
 const series = ref<IAnime[]>(animes)
 </script>
@@ -68,21 +108,55 @@ const series = ref<IAnime[]>(animes)
   padding: 20px;
 }
 
-/* 1. Hero Section */
+
 .hero-section {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  margin-bottom: 40px;
+  padding: 60px 20px;
+  overflow: hidden;
+  border-radius: 24px;
   text-align: center;
-  padding: 40px 0;
+}
+
+.hero-fondo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.hero-fondo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Capa oscura con el rojo del logo para que el texto se lea */
+.hero-fondo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(42, 27, 30, 0.75), rgba(196, 32, 55, 0.6));
+}
+
+.hero-contenido {
+  position: relative;
+  z-index: 1;
 }
 
 .hero-title {
   font-family: 'Quicksand', sans-serif;
   font-size: 3rem;
-  color: var(--texto);
+  color: #ffffff;
   margin-bottom: 10px;
 }
 
 .hero-subtitle {
-  color: var(--texto-suave);
+  color: #ffffff;
   font-size: 1.2rem;
 }
 
@@ -144,6 +218,11 @@ const series = ref<IAnime[]>(animes)
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 25px;
+}
+
+
+.preview-section + .preview-section {
+  margin-top: 60px;
 }
 
 .series-card {
@@ -212,15 +291,11 @@ const series = ref<IAnime[]>(animes)
   transform: scale(1.05);
 }
 
-
-
-
-
 @media (max-width: 768px) {
   .about-section {
     flex-direction: column;
     padding: 28px 22px;
-    }
+  }
 
   .about-logo {
     flex-basis: auto;
@@ -230,6 +305,11 @@ const series = ref<IAnime[]>(animes)
 
   .hero-title {
     font-size: 2.2rem;
+  }
+
+  
+  .hero-fondo {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 </style>

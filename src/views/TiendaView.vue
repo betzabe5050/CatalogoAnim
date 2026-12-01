@@ -3,18 +3,26 @@
     <h1 class="titulo">Tienda</h1>
     <p class="subtitulo">Productos de anime organizados por categoría.</p>
 
-        <div v-if="categoriaActiva !== ''" class="filtros">
-      <RouterLink to="/tienda" class="chip" title="Quitar filtro">
-        {{ categoriaActiva }}
-        <span aria-hidden="true">✕</span>
-      </RouterLink>
-    </div>
+      <div class="filtros">
+  <RouterLink
+    v-for="op in opciones"
+    :key="op"
+    :to="op === 'Todos' || categoriaActiva === op ? '/tienda' : `/tienda/${normalizar(op)}`"
+    class="filtro"
+    :class="{ activo: op === 'Todos' ? categoriaActiva === '' : categoriaActiva === op }"
+  >
+    {{ op }}
+  </RouterLink>
+</div>
+
+
 
     <div class="grid">
       <TarjetaProducto
         v-for="producto in productosFiltrados"
         :key="producto.id"
         :producto="producto"
+        :puede-agregar="estaLogueado"
         @agregar="alAgregar"
       />
     </div>
@@ -33,14 +41,20 @@ import { productos } from '../data/productos'
 import { useCarrito } from '../composables/useCarrito'
 import { normalizar } from '../utils/normalizar'
 import TarjetaProducto from '../components/TarjetaProducto.vue'
+import { useSesion } from '../composables/useSesion'
+import { useLoginModal } from '../composables/useLoginModal'
 
 const route = useRoute()
 const { agregar } = useCarrito()
+const { abrirLogin } = useLoginModal()
+const { estaLogueado } = useSesion()
 
 const mensaje = ref('')
 let temporizador: ReturnType<typeof setTimeout> | undefined
 
 const categorias = computed(() => [...new Set(productos.map(p => p.categoria))])
+
+const opciones = computed(() => [...categorias.value, 'Todos'])
 
 
 const categoriaActiva = computed<CategoriaProducto | ''>(() => {
@@ -55,6 +69,10 @@ const productosFiltrados = computed(() =>
 )
 
 const alAgregar = (producto: IProducto) => {
+  if (!estaLogueado.value) {
+    abrirLogin()
+    return
+  }
   agregar(producto)
   mensaje.value = `✔ ${producto.nombre} se agregó al carrito`
   clearTimeout(temporizador)
@@ -62,6 +80,7 @@ const alAgregar = (producto: IProducto) => {
     mensaje.value = ''
   }, 1800)
 }
+
 </script>
 
 <style scoped>
@@ -96,27 +115,31 @@ const alAgregar = (producto: IProducto) => {
 }
 
 
-
-
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border: 1.5px solid var(--color-principal);
+.filtro {
+  padding: 8px 18px;
+  border: 2px solid var(--color-principal);
   border-radius: 30px;
   color: var(--color-principal);
-  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
   transition: all 0.2s;
 }
 
-.chip:hover {
+.filtro:hover {
+  background: rgba(196, 32, 55, 0.1);
+}
+
+.filtro.activo {
   background: var(--color-principal);
   color: #ffffff;
 }
+
+
+
+
+
+
+
 
 
 .grid {

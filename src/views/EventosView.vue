@@ -3,19 +3,26 @@
     <h1 class="titulo">Eventos</h1>
     <p class="subtitulo">Convenciones, cosplay y reuniones de la comunidad anime.</p>
 
-        <div v-if="tipoActivo !== 'Todos'" class="filtros">
-      <RouterLink to="/eventos" class="chip" title="Quitar filtro">
-        {{ tipoActivo }}
-        <span aria-hidden="true">✕</span>
-      </RouterLink>
-    </div>
+    <div class="filtros">
+  <RouterLink
+    v-for="t in tipos"
+    :key="t"
+    :to="t === 'Todos' || tipoActivo === t ? '/eventos' : `/eventos/${normalizar(t)}`"
+    class="filtro"
+    :class="{ activo: tipoActivo === t }"
+  >
+    <img v-if="iconoDe(t)" :src="iconoDe(t)" alt="" class="filtro-icono" />
+    {{ t }}
+  </RouterLink>
+</div>
+
 
     <div class="contenido">
       <div class="calendario">
         <FullCalendar ref="calendario" :options="opcionesCalendario">
           <template #eventContent="arg">
             <div class="evento-marca">
-              <img src="/img/marcador-evento.png" alt="" class="evento-icono" />
+              <img :src="iconoDe(arg.event.extendedProps.tipo)" alt="" class="evento-icono" />
               <span class="evento-titulo">{{ arg.event.title }}</span>
             </div>
           </template>
@@ -31,9 +38,33 @@
             · {{ seleccionado.lugar }}
           </p>
           <p>{{ seleccionado.descripcion }}</p>
+
+<p class="asistentes">
+      {{ totalAsistentes(seleccionado.id) }} persona(s) registrada(s)
+    </p>
+
+
           <a v-if="seleccionado.link" :href="seleccionado.link" target="_blank" rel="noopener" class="btn-link">
             Más información
           </a>
+
+    
+      <button
+      v-if="!estaRegistrado(seleccionado.id)"
+      type="button"
+      class="btn-asistir"
+      @click="alAsistir(seleccionado)"
+      >
+
+     Asistiré
+    </button>
+    <template v-else>
+      <span class="registrado">✓ Asistencia registrada</span>
+      <button type="button" class="btn-cancelar" @click="cancelar(seleccionado.id)">
+        Cancelar asistencia
+      </button>
+    </template>
+
           <button type="button" class="btn-cerrar" @click="seleccionado = null">Cerrar</button>
         </div>
 
@@ -46,7 +77,7 @@
             :class="{ activo: seleccionado?.id === e.id }"
             @click="irAEvento(e)"
           >
-            <img src="/img/marcador-evento.png" alt="" class="punto" />
+            <img :src="iconoDe(e.tipo)" alt="" class="punto" />
             <div>
               <strong>{{ e.titulo }}</strong>
               <small>{{ formatear(e.fecha) }} · {{ e.lugar }}</small>
@@ -70,11 +101,34 @@ import type { EventClickArg } from '@fullcalendar/core'
 import { eventos } from '../data/eventos'
 import type { IEvento } from '../interfaces/IEvento'
 import { normalizar } from '../utils/normalizar'
+import { iconosEvento } from '../data/iconosEvento'
+import { useSesion } from '../composables/useSesion'
+import { useLoginModal } from '../composables/useLoginModal'
+import { useAsistencia } from '../composables/useAsistencia'
+
 
 const route = useRoute()
+const { estaLogueado } = useSesion()
+const { abrirLogin } = useLoginModal()
+const { estaRegistrado, registrar, cancelar, totalAsistentes } = useAsistencia()
+
+const alAsistir = (e: IEvento) => {
+  // Sin sesión se abre la ventana de iniciar sesión
+  if (!estaLogueado.value) {
+    abrirLogin()
+    return
+  }
+  registrar(e.id)
+}
 
 
-const tipos = ['Todos', 'Convención', 'Cosplay', 'Comunidad']
+
+
+const tipos = ['Convención', 'Cosplay', 'Comunidad' , 'Todos']
+
+const iconoDe = (tipo: string) => iconosEvento[tipo as IEvento['tipo']]
+
+
 
 
 function tipoDesdeRuta(): string {
@@ -162,12 +216,13 @@ const opcionesCalendario = computed(() => ({
   initialView: 'dayGridMonth',
   locale: esLocale,
   height: 'auto',
+  
   // Un marcador por cada día del evento
   events: filtrados.value.flatMap(e =>
     dias(e.fecha, e.fechaFin).map(dia => ({
       title: e.titulo,
       start: dia,
-      extendedProps: { eventoId: e.id }
+      extendedProps: { eventoId: e.id, tipo: e.tipo  }
     }))
   ),
   eventClick: (info: EventClickArg) => {
@@ -197,23 +252,33 @@ const opcionesCalendario = computed(() => ({
   margin: 20px 0;
 }
 
-
-
-.chip {
+.filtro {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border: 1.5px solid var(--color-principal);
+  padding: 8px 18px;
+  border: 2px solid var(--color-principal);
   border-radius: 30px;
   color: var(--color-principal);
-  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
   transition: all 0.2s;
 }
 
-.chip:hover {
+.filtro-icono {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff;   /* se ve bien aunque el botón esté en rojo */
+}
+
+
+.filtro:hover {
+  background: rgba(196, 32, 55, 0.1);
+}
+
+.filtro.activo {
   background: var(--color-principal);
   color: #ffffff;
 }
@@ -312,7 +377,7 @@ const opcionesCalendario = computed(() => ({
   overflow-wrap: anywhere;
 }
 
-.btn-link, .btn-cerrar {
+.btn-link, .btn-cerrar , .btn-asistir {
   display: inline-block;
   margin: 10px 8px 0 0;
   padding: 10px 22px;
@@ -345,6 +410,38 @@ const opcionesCalendario = computed(() => ({
 
 @media (max-width: 900px) {
   .contenido { grid-template-columns: 1fr; }
+}
+
+
+
+
+
+
+
+.asistentes {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.registrado {
+  display: inline-block;
+  margin: 10px 8px 0 0;
+  padding: 8px 20px;
+  border: 2px solid var(--color-principal);
+  border-radius: 30px;
+  color: var(--color-principal);
+  font-weight: 600;
+}
+
+.btn-cancelar {
+  margin-top: 10px;
+  background: none;
+  border: none;
+  color: var(--texto-suave);
+  font-family: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 

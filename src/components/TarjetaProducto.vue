@@ -11,11 +11,18 @@
       <p class="serie">{{ producto.serie }} · {{ producto.modelo }}</p>
       <p class="descripcion">{{ producto.descripcion }}</p>
 
+
       <div class="pie">
         <span class="precio">{{ formatoMoneda(producto.precio) }}</span>
-        <button type="button" class="btn-agregar" @click="emit('agregar', producto)">
-          Agregar al carrito
-        </button>
+
+        <button
+         type="button"
+         class="btn-agregar"
+         @click="emit('agregar', producto)"
+>
+  {{ puedeAgregar ? 'Agregar al carrito' : 'Agregar al carrito' }}
+</button>
+
       </div>
     </div>
   </article>
@@ -25,7 +32,9 @@
 import type { IProducto } from '../interfaces/IProducto'
 import { formatoMoneda } from '../utils/moneda'
 
-defineProps<{ producto: IProducto }>()
+withDefaults(defineProps<{ producto: IProducto; puedeAgregar?: boolean }>(), {
+  puedeAgregar: true
+})
 
 const emit = defineEmits<{
   (e: 'agregar', producto: IProducto): void
@@ -129,4 +138,5 @@ h3 {
 .btn-agregar:hover {
   transform: scale(1.05);
 }
+
 </style>

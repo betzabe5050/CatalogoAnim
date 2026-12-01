@@ -35,10 +35,33 @@ export function useSesion() {
     return true
   }
 
+const iniciarSesionConGoogle = (perfil: { correo: string; nombre: string; apellidos: string }) => {
+    const sesion: IUsuarioSesion = {
+      id: Date.now(),
+      nombre: perfil.nombre,
+      apellidos: perfil.apellidos,
+      correo: perfil.correo,
+      telefono: '',
+      edad: 0,
+      fechaNacimiento: ''
+    }
+    usuarioActual.value = sesion
+    localStorage.setItem(CLAVE, JSON.stringify(sesion))
+  }
+
+
+
+
   const cerrarSesion = () => {
     usuarioActual.value = null
     localStorage.removeItem(CLAVE)
   }
 
-  return { usuarioActual, estaLogueado, iniciarSesion, cerrarSesion }
+  return { usuarioActual, estaLogueado, iniciarSesion,  iniciarSesionConGoogle,  cerrarSesion }
+
+
+
+
+
+
 }

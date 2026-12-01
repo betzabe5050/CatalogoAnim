@@ -8,6 +8,8 @@ import TiendaView from '../views/TiendaView.vue'
 import CarritoView from '../views/CarritoView.vue'
 import EventosView from '../views/EventosView.vue'
 import HistorialView from '../views/HistorialView.vue'
+import { useSesion } from '../composables/useSesion'
+import { useLoginModal } from '../composables/useLoginModal'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -39,7 +41,8 @@ const router = createRouter({
       name: 'historial',
       component: HistorialView,
       meta: {
-        titulo: 'Historial de compras'
+        titulo: 'Historial de compras',
+        requiereSesion: true
       }
     },
     {
@@ -54,6 +57,19 @@ const router = createRouter({
   meta: { titulo: 'Catálogo Completo' }
 }
   ]
+})
+
+
+// Si la ruta pide sesión y no hay, regresa al inicio y abre el login
+router.beforeEach((to) => {
+  if (to.meta.requiereSesion) {
+    const { estaLogueado } = useSesion()
+    if (!estaLogueado.value) {
+      const { abrirLogin } = useLoginModal()
+      abrirLogin()
+      return { path: '/' }
+    }
+  }
 })
 
 export default router

@@ -7,4 +7,5 @@ export interface IMenuItem {
   etiqueta: string
   ruta: string
   submenu?: ISubmenuItem[]
+  requiereSesion?: boolean 
 }

@@ -19,7 +19,7 @@
 
     <div class="nav-links" :class="{ abierto: menuAbierto }" @click="menuAbierto = false">
       <div
-        v-for="item in menu"
+        v-for="item in menuVisible"
         :key="item.ruta"
         class="nav-item"
       >
@@ -52,33 +52,41 @@
         <span v-if="totalArticulos > 0" class="cart-badge">{{ totalArticulos }}</span>
       </RouterLink>
 
-      <template v-if="estaLogueado">
-        <span class="nav-usuario">Hola, {{ usuarioActual?.nombre }}</span>
-        <button type="button" class="nav-salir" @click="salir">
-          Cerrar sesión
-        </button>
-      </template>
+            <div v-if="estaLogueado" class="nav-usuario">
+        <span class="nav-usuario-nombre">Hola, {{ usuarioActual?.nombre }}</span>
+        <small class="nav-usuario-correo">{{ usuarioActual?.correo }}</small>
+      </div>
 
-      <button
-        v-else
-        type="button"
-        class="nav-icon"
-        title="Iniciar sesión"
-        @click="abrirLogin"
-      >
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round"
-             stroke-linejoin="round">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4 4-7 8-7s8 3 8 7" />
-        </svg>
-      </button>
+      <div ref="cajaUsuario" class="nav-usuario-caja">
+        <button
+          type="button"
+          class="nav-icon"
+          :title="estaLogueado ? 'Mi cuenta' : 'Iniciar sesión'"
+          @click.stop="alPresionarUsuario"
+        >
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round"
+               stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4 4-7 8-7s8 3 8 7" />
+          </svg>
+        </button>
+
+        <div v-if="estaLogueado && menuUsuario" class="menu-usuario">
+          <button type="button" @click="salir">Cerrar sesión</button>
+        </div>
+      </div>
+
+
+
+
+
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { menu } from '../data/menu'
 import { useSesion } from '../composables/useSesion'
@@ -89,12 +97,42 @@ const menuAbierto = ref(false)
 const router = useRouter()
 const route = useRoute()
 const { usuarioActual, estaLogueado, cerrarSesion } = useSesion()
+
+const menuVisible = computed(() =>
+  menu.filter(item => !item.requiereSesion || estaLogueado.value)
+)
+
 const { abrirLogin } = useLoginModal()
 const { totalArticulos } = useCarrito()
 
 // Marca el título como activo también cuando estás dentro de un submenú
 const esActivo = (ruta: string) =>
   route.path === ruta || route.path.startsWith(ruta + '/')
+
+const menuUsuario = ref(false)
+const cajaUsuario = ref<HTMLElement | null>(null)
+
+
+
+
+  const alPresionarUsuario = () => {
+  if (estaLogueado.value) {
+    menuUsuario.value = !menuUsuario.value
+  } else {
+    menuAbierto.value = false
+    abrirLogin()
+  }
+}
+
+// Se cierra el menú de cuenta si haces clic fuera de él
+const cerrarSiClicFuera = (e: MouseEvent) => {
+  if (cajaUsuario.value && !cajaUsuario.value.contains(e.target as Node)) {
+    menuUsuario.value = false
+  }
+}
+
+onMounted(() => document.addEventListener('click', cerrarSiClicFuera))
+onUnmounted(() => document.removeEventListener('click', cerrarSiClicFuera))
 
 const salir = () => {
   cerrarSesion()
@@ -216,28 +254,67 @@ const salir = () => {
   color: #ffffff;
 }
 
+
+
+
+
 .nav-usuario {
+  display: flex;
+  flex-direction: column;
   margin-left: 8px;
+  line-height: 1.2;
   color: #ffffff;
+}
+
+.nav-usuario-nombre {
   font-weight: 600;
 }
 
-.nav-salir {
-  padding: 8px 16px;
+.nav-usuario-correo {
+  max-width: 200px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-usuario-caja {
+  position: relative;
+}
+
+.menu-usuario {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 170px;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  z-index: 200;
+}
+
+.menu-usuario button {
+  width: 100%;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 12px;
   background: none;
-  border: 2px solid #ffffff;
-  border-radius: 30px;
-  color: #ffffff;
+  color: var(--texto);
   font-family: 'Quicksand', sans-serif;
   font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.3s;
 }
 
-.nav-salir:hover {
-  background: #ffffff;
-  color: var(--color-principal);
+.menu-usuario button:hover {
+  background: rgba(196, 32, 55, 0.12);
 }
+
+
+
+
 
 .nav-icon {
   display: flex;
@@ -381,9 +458,34 @@ const salir = () => {
     align-self: center;
   }
 
+  
+
+
   .nav-usuario {
     margin-left: 0;
+    align-items: center;
     text-align: center;
   }
+
+  .nav-usuario-caja {
+    align-self: center;
+  }
+
+  .menu-usuario {
+    position: static;
+    margin-top: 6px;
+    box-shadow: none;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .menu-usuario button {
+    color: #ffffff;
+    text-align: center;
+  }
+
+  .menu-usuario button:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
 }
 </style>

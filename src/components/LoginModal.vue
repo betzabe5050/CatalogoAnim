@@ -28,13 +28,7 @@
               Continuar con correo
             </button>
 
-            <button type="button" class="btn-opcion" @click="avisoGoogle = true">
-              <span class="letra-g">G</span>
-              Continuar con Google
-            </button>
-            <p v-if="avisoGoogle" class="aviso">
-              El inicio de sesión con Google todavía no está disponible.
-            </p>
+         <div ref="botonGoogle" class="google-boton"></div>
 
             <div class="separador"><span>o</span></div>
 
@@ -82,12 +76,11 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useSesion } from '../composables/useSesion'
 import { useLoginModal } from '../composables/useLoginModal'
 
-const { iniciarSesion } = useSesion()
+const { iniciarSesion, iniciarSesionConGoogle } = useSesion()
 const { mostrarLogin, cerrarLogin } = useLoginModal()
 
 // Si prefieres ir directo al formulario (como en la imagen), cambia null por 'correo'
 const metodo = ref<'correo' | null>(null)
-const avisoGoogle = ref(false)
 const intentoEnvio = ref(false)
 const errorLogin = ref('')
 
@@ -129,8 +122,67 @@ const regresar = () => {
 
 const reiniciar = () => {
   regresar()
-  avisoGoogle.value = false
 }
+
+// ---------- Inicio de sesión con Google ----------
+const botonGoogle = ref<HTMLElement | null>(null)
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
+let googleInicializado = false
+
+// Google devuelve un token (JWT); aquí se lee el nombre y el correo
+function leerToken(token: string) {
+  const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  const json = decodeURIComponent(
+    atob(base64)
+      .split('')
+      .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+      .join('')
+  )
+  return JSON.parse(json)
+}
+
+function alRecibirGoogle(respuesta: { credential: string }) {
+  const datos = leerToken(respuesta.credential)
+  iniciarSesionConGoogle({
+    correo: datos.email,
+    nombre: datos.given_name ?? datos.name,
+    apellidos: datos.family_name ?? ''
+  })
+  cerrarLogin()
+}
+
+function pintarBotonGoogle(intentos = 0) {
+  if (!botonGoogle.value) return
+
+  const google = (window as any).google
+  // El script de Google puede tardar un poco en cargar: se reintenta
+  if (!google) {
+    if (intentos < 20) setTimeout(() => pintarBotonGoogle(intentos + 1), 250)
+    return
+  }
+
+  if (!googleInicializado) {
+    google.accounts.id.initialize({
+      client_id: CLIENT_ID,
+      callback: alRecibirGoogle
+    })
+    googleInicializado = true
+  }
+
+  google.accounts.id.renderButton(botonGoogle.value, {
+    theme: 'outline',
+    size: 'large',
+    width: 344,
+    text: 'continue_with',
+    locale: 'es'
+  })
+}
+
+// Se dibuja al abrir la ventana y al volver a "elegir otro método"
+watch([mostrarLogin, metodo], () => pintarBotonGoogle(), { flush: 'post' })
+
+
+
 
 // Al abrir se bloquea el scroll de la página; al cerrar se limpia todo
 watch(mostrarLogin, abierto => {
@@ -237,25 +289,6 @@ onUnmounted(() => window.removeEventListener('keydown', alPresionarTecla))
 .btn-principal:hover {
   box-shadow: 0 5px 20px rgba(196, 32, 55, 0.3);
 }
-
-.letra-g {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--texto);
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.aviso {
-  color: var(--texto-suave);
-  font-size: 0.9rem;
-}
-
 .separador {
   display: flex;
   align-items: center;
@@ -347,5 +380,10 @@ onUnmounted(() => window.removeEventListener('keydown', alPresionarTecla))
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.google-boton {
+  display: flex;
+  justify-content: center;
 }
 </style>

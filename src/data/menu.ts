@@ -8,11 +8,11 @@ export const menu: IMenuItem[] = [
     submenu: [
       { etiqueta: 'Convención', ruta: '/eventos/convencion' },
       { etiqueta: 'Cosplay', ruta: '/eventos/cosplay' },
-      { etiqueta: 'Comunidad', ruta: '/eventos/comunidad' }
+      { etiqueta: 'Comunidad', ruta: '/eventos/comunidad' },
+      { etiqueta: 'Todos', ruta: '/eventos' }
     ]
   },
-  { etiqueta: 'Historial', ruta: '/historial' },
-  { etiqueta: 'Ayuda', ruta: '/ayuda' },
+  { etiqueta: 'Historial', ruta: '/historial', requiereSesion: true },
   {
     etiqueta: 'Tienda',
     ruta: '/tienda',
@@ -20,7 +20,9 @@ export const menu: IMenuItem[] = [
       { etiqueta: 'Funkos', ruta: '/tienda/funkos' },
       { etiqueta: 'Mangas', ruta: '/tienda/mangas' },
       { etiqueta: 'Merch', ruta: '/tienda/merch' },
-      { etiqueta: 'Ropa', ruta: '/tienda/ropa' }
+      { etiqueta: 'Ropa', ruta: '/tienda/ropa' },
+      { etiqueta: 'Todos', ruta: '/tienda' }
     ]
-  }
+  }, 
+   { etiqueta: 'Ayuda', ruta: '/ayuda' },
 ]
