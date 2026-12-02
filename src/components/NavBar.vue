@@ -124,7 +124,7 @@ const cajaUsuario = ref<HTMLElement | null>(null)
   }
 }
 
-// Se cierra el menú de cuenta si haces clic fuera de él
+
 const cerrarSiClicFuera = (e: MouseEvent) => {
   if (cajaUsuario.value && !cajaUsuario.value.contains(e.target as Node)) {
     menuUsuario.value = false

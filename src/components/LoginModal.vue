@@ -38,7 +38,7 @@
             </p>
           </div>
 
-          <!-- Paso 2: formulario con correo y contraseña -->
+          <!-- formulario con correo y contraseña -->
           <form v-else class="login-form" @submit.prevent="enviar" novalidate>
             <div class="campo">
               <label>Correo electrónico</label>
@@ -124,7 +124,7 @@ const reiniciar = () => {
   regresar()
 }
 
-// ---------- Inicio de sesión con Google ----------
+//  Google ----------
 const botonGoogle = ref<HTMLElement | null>(null)
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 let googleInicializado = false
@@ -155,7 +155,7 @@ function pintarBotonGoogle(intentos = 0) {
   if (!botonGoogle.value) return
 
   const google = (window as any).google
-  // El script de Google puede tardar un poco en cargar: se reintenta
+  
   if (!google) {
     if (intentos < 20) setTimeout(() => pintarBotonGoogle(intentos + 1), 250)
     return
@@ -178,7 +178,7 @@ function pintarBotonGoogle(intentos = 0) {
   })
 }
 
-// Se dibuja al abrir la ventana y al volver a "elegir otro método"
+
 watch([mostrarLogin, metodo], () => pintarBotonGoogle(), { flush: 'post' })
 
 

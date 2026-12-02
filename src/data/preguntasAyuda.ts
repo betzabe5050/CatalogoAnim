@@ -26,13 +26,13 @@ export const preguntasAyuda: IPreguntaAyuda[] = [
       'Nuestro sitio web es un lugar seguro para realizar las compras, usted puede obtener información de su pedido y envío en cualquier momento.'
   },
   {
-    id: 4,
+    id: 5,
     pregunta: '¿Quién es Shinji Ikari?',
     respuesta:
       'Shinji es un adolescente de 14 años, hijo de Gendo Ikari, que es reclutado para pilotar la Unidad 01 y defender el mundo de los Ángeles. Es introvertido e inseguro, y su historia explora temas como la soledad y la identidad. Es el protagonista de Neon Genesis Evangelion, de Hideaki Anno.'
   },
   {
-    id: 5,
+    id: 6,
     pregunta: '¿Cómo agrego productos al carrito?',
     respuesta:
       'Entra a la sección Tienda, elige la categoría que quieras y presiona el botón de agregar en el producto. Después puedes ver tu carrito en el ícono de arriba a la derecha, donde puedes sumar, quitar o eliminar artículos.'
